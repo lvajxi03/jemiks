@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Jego Ekscelencja Mikser
+Exec=/usr/bin/jemiks
+Icon=/usr/share/icons/hicolor/scalable/apps/volume.svg
+Comment=Handy mixer utility that can also be a dockapp
+Categories=Utility;Audio
+Terminal=false
