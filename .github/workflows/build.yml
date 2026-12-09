@@ -1,0 +1,30 @@
+name: Build and Test
+
+on:
+  push:
+    branches:
+      - "main"
+      - "feature/*"
+      - "bugfix/*"
+  workflow_dispatch:
+
+jobs:
+  plain-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            meson ninja-build gcc pkg-config \
+            libx11-dev libpulse-dev \
+            build-essential
+
+      - name: Compile and install
+        run: |
+          meson setup builddir --prefix=/usr --buildtype=release
+          meson compile -C builddir
+          DESTDIR=$PWD/pkg-root meson install -C builddir
