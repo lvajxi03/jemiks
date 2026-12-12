@@ -2,51 +2,99 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <getopt.h>
+#include <stdbool.h>
+#include <string.h>
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <X11/xpm.h>
 
-int main(int argc, char **argv)
-{
-    int opt;
-    int verbose = 0;
-    const char *config = NULL;
+#include "jemiks.xpm"
 
-    static const struct option options[] = {
-        {"help",    no_argument,       NULL, 'h'},
-        {"verbose", no_argument,       NULL, 'v'},
-        {"config",  required_argument, NULL, 'c'},
-        {"version", no_argument,       NULL, 'V'},
-        {NULL,      0,                 NULL,  0 }
-    };
+#include "types.h"
+#include "app.h"
 
-    while ((opt = getopt_long(argc, argv, "hvc:V",
-                              options, NULL)) != -1) {
-        switch (opt) {
-        case 'h':
-            printf("Usage: %s [OPTIONS]\n", argv[0]);
-            printf("  -h, --help         Show help\n");
-            printf("  -v, --verbose      Increase verbosity\n");
-            printf("  -c, --config FILE  Configuration file\n");
-            printf("  -V, --version      Show version\n");
-            return EXIT_SUCCESS;
+#define APP_NAME "jemiks"
+#define APP_CLASS "DockApp"
 
-        case 'v':
-            verbose++;
-            break;
+#define DOCKAPP_SIZE 64
 
-        case 'c':
-            config = optarg;
-            break;
+int main(int argc, char **argv) {
+  int opt;
+  int verbose = 0;
+  int dock = true;
+  const char *config = NULL;
 
-        case 'V':
-            puts("program 0.1.0");
-            return EXIT_SUCCESS;
+  static const struct option options[] = {
+    {"help",    no_argument,       NULL, 'h'},
+    {"verbose", no_argument,       NULL, 'v'},
+    {"config",  required_argument, NULL, 'c'},
+    {"version", no_argument,       NULL, 'V'},
+    {"no-dock", no_argument,       NULL, 'n'},
+    {NULL,      0,                 NULL,  0 }
+  };
 
-        default:
-            return EXIT_FAILURE;
-        }
+  while ((opt = getopt_long(argc, argv, "hvc:Vn",
+			    options, NULL)) != -1) {
+    switch (opt) {
+    case 'h':
+      printf("Usage: %s [OPTIONS]\n", argv[0]);
+      printf("  -h, --help         Show help\n");
+      printf("  -v, --verbose      Increase verbosity\n");
+      printf("  -c, --config FILE  Configuration file\n");
+      printf("  -n, --no-dock      Don't act like WindowMaker dockapp\n");      printf("  -V, --version      Show version\n");
+      return EXIT_SUCCESS;
+
+    case 'v':
+      verbose++;
+      break;
+
+    case 'c':
+      config = optarg;
+      break;
+
+    case 'V':
+      puts("program 0.1.0");
+      return EXIT_SUCCESS;
+
+    case 'n':
+      dock = false;
+      if (!dock) {
+	printf("Running as standalone app\n");
+      }
+      break;
+    default:
+      return EXIT_FAILURE;
     }
+  }
 
-    printf("Verbose: %d\n", verbose);
-    printf("Config: %s\n", config ? config : "default");
+  if (config != NULL) {
+    if (verbose) {
+      printf("Using config: %s\n", config);
+    }
+  }
 
+  App *app = create_app(argc, argv);
+  if (app) {
+    XMapWindow(app->display, app->main_window);  
+    bool running = true;
+    if (app) {
+      XEvent ev;
+      while(running) {
+	XNextEvent(app->display, &ev);
+	switch (ev.type) {
+	case Expose:
+	  XClearWindow(app->display,
+		       app->icon_window);
+	  break;
+	case ButtonPress:
+	  running = false;
+	  break;
+	}
+      }
+    }
     return EXIT_SUCCESS;
+  } else {
+    printf("Error initializing application\n");
+  }
+  return EXIT_FAILURE;
 }
