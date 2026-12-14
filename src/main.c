@@ -8,8 +8,6 @@
 #include <X11/Xutil.h>
 #include <X11/xpm.h>
 
-#include "jemiks.xpm"
-
 #include "types.h"
 #include "app.h"
 
@@ -34,7 +32,7 @@ int main(int argc, char **argv) {
   };
 
   while ((opt = getopt_long(argc, argv, "hvc:Vn",
-			    options, NULL)) != -1) {
+                            options, NULL)) != -1) {
     switch (opt) {
     case 'h':
       printf("Usage: %s [OPTIONS]\n", argv[0]);
@@ -59,7 +57,7 @@ int main(int argc, char **argv) {
     case 'n':
       dock = false;
       if (!dock) {
-	printf("Running as standalone app\n");
+        printf("Running as standalone app\n");
       }
       break;
     default:
@@ -75,21 +73,36 @@ int main(int argc, char **argv) {
 
   App *app = create_app(argc, argv);
   if (app) {
-    XMapWindow(app->display, app->main_window);  
+    XMapWindow(app->display, app->main_window);
     bool running = true;
     if (app) {
       XEvent ev;
       while(running) {
-	XNextEvent(app->display, &ev);
-	switch (ev.type) {
-	case Expose:
-	  XClearWindow(app->display,
-		       app->icon_window);
-	  break;
-	case ButtonPress:
-	  running = false;
-	  break;
-	}
+        XNextEvent(app->display, &ev);
+        switch (ev.type) {
+        case Expose:
+          if (app->mask != None) {
+            XSetClipMask(app->display, app->gc, app->mask);
+            XSetClipOrigin(app->display, app->gc, 0, 0);
+          }
+          XCopyArea(app->display, app->pixmap,
+                    app->main_window, app->gc,
+                    0, 0, app->attributes.width,
+                    app->attributes.height,
+                    0, 0);
+          XCopyArea(app->display, app->pixmap,
+                    app->icon_window, app->gc,
+                    0, 0, app->attributes.width,
+                    app->attributes.height,
+                    0, 0);
+          if (app->mask != None) {
+            XSetClipMask(app->display, app->gc, None);
+          }
+          break;
+        case ButtonPress:
+          printf("Yay! Button pressed!\n");
+          break;
+        }
       }
     }
     return EXIT_SUCCESS;

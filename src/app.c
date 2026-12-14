@@ -1,5 +1,7 @@
 #include "app.h"
 
+#include "jemiks.xpm"
+
 struct _app *create_app(int argc, char **argv) {
   struct _app *app = (struct _app *)malloc(sizeof(struct _app));
   if (app != NULL) {
@@ -65,6 +67,14 @@ struct _app *create_app(int argc, char **argv) {
 		  app->main_window,
 		  argv,
 		  argc);
+      app->attributes.valuemask = 0;
+      int status = XpmCreatePixmapFromData(app->display,
+					   app->main_window,
+					   jemiks_xpm,
+					   &app->pixmap,
+					   &app->mask,
+					   &app->attributes);
+      app->gc = XCreateGC(app->display, app->main_window, 0, NULL);
       return app;
     }
   }
