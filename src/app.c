@@ -261,12 +261,22 @@ void on_paint(App *app) {
       XSetClipMask(app->display, app->gc, None);
       XSetClipOrigin(app->display, app->gc, 0, 0);
     }
-    XSetForeground(app->display, app->gc, 0xa1ca80);
+
     /* XSetFillStyle(app->display, app->gc, FillSolid); */
     for (int i = 0; i < 3; i++) {
       Indicator ind = app->indicators[i];
+      int color = 0xa1ca80;
+      if (ind.value > 75) {
+	color = 0xca8080;
+      } else if (ind.value > 50) {
+	color = 0xcaad80;
+      } else if (ind.value > 25) {
+	color = 0xc4ca80;
+      }
+
       float rv = ind.value * 0.3;
       int h = (int)rv;
+      XSetForeground(app->display, app->gc, color);
       XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
     }
     XFlush(app->display);
