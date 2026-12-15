@@ -40,6 +40,11 @@ struct _app *create_app(int argc, char **argv) {
 				       CopyFromParent,
 				       CWBackPixel | CWBorderPixel | CWEventMask,
 				       &attr);
+      XSetWindowBackgroundPixmap(
+				 app->display,
+				 app->icon_window,
+				 ParentRelative
+				);
       // WM Hints
       XWMHints *wm_hints = XAllocWMHints();
       wm_hints->initial_state = WithdrawnState;
@@ -74,7 +79,7 @@ struct _app *create_app(int argc, char **argv) {
 					   &app->pixmap,
 					   &app->mask,
 					   &app->attributes);
-      app->gc = XCreateGC(app->display, app->main_window, 0, NULL);
+      app->gc = XCreateGC(app->display, app->icon_window, 0, NULL);
       return app;
     }
   }

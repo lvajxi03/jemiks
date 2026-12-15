@@ -9,12 +9,11 @@
 #include <X11/xpm.h>
 
 #include "types.h"
+#include "const.h"
 #include "app.h"
 
 #define APP_NAME "jemiks"
 #define APP_CLASS "DockApp"
-
-#define DOCKAPP_SIZE 64
 
 int main(int argc, char **argv) {
   int opt;
