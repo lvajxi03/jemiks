@@ -98,8 +98,19 @@ int main(int argc, char **argv) {
             XSetClipMask(app->display, app->gc, None);
           }
           break;
+        case EnterNotify:
+          on_mouse_enter(app, ev.xcrossing.x,
+                   ev.xcrossing.y);
+          break;
+        case LeaveNotify:
+          on_mouse_leave(app);
+          break;
+        case MotionNotify:
+          on_mouse_move(app, ev.xmotion.x,
+                   ev.xmotion.y);
+	  break;
         case ButtonPress:
-          printf("Yay! Button pressed!\n");
+	  on_mouse_press(app, ev.xbutton.button);
           break;
         }
       }

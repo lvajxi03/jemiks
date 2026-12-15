@@ -15,7 +15,8 @@ xpm_dep = dependency('xpm', required: true)
 inc_dir = include_directories(['include', 'pixmaps'])
 src_files = files(
   'src/main.c',
-  'src/app.c'
+  'src/app.c',
+  'src/rect.c'
 )
 
 executable(

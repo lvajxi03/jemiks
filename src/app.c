@@ -1,4 +1,6 @@
+#include <stdio.h>
 #include "app.h"
+#include "rect.h"
 
 #include "jemiks.xpm"
 
@@ -14,7 +16,7 @@ struct _app *create_app(int argc, char **argv) {
 					 app->screen);
       attr.border_pixel = BlackPixel(app->display,
 				     app->screen);
-      attr.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask;
+      attr.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask | PointerMotionMask | EnterWindowMask | LeaveWindowMask;
 
       app->main_window = XCreateWindow(app->display,
 				       app->root,
@@ -80,6 +82,25 @@ struct _app *create_app(int argc, char **argv) {
 					   &app->mask,
 					   &app->attributes);
       app->gc = XCreateGC(app->display, app->icon_window, 0, NULL);
+
+      app->active_button = -1;
+      app->active_indicator = -1;
+      // Internals
+      app->buttons[0].r.top.x = 0;
+      app->buttons[0].r.top.y = 35;
+      app->buttons[0].r.bottom.x = 14;
+      app->buttons[0].r.bottom.y = 50;
+
+      app->buttons[1].r.top.x = 18;
+      app->buttons[1].r.top.y = 35;
+      app->buttons[1].r.bottom.x = 32;
+      app->buttons[1].r.bottom.y = 50;
+
+      app->buttons[2].r.top.x = 36;
+      app->buttons[2].r.top.y = 35;
+      app->buttons[2].r.bottom.x = 50;
+      app->buttons[2].r.bottom.y = 50;
+ 
       return app;
     }
   }
@@ -88,5 +109,73 @@ struct _app *create_app(int argc, char **argv) {
 
 void free_app(struct _app *app) {
   if (app != NULL) {
+  }
+}
+
+void on_mouse_enter(App *app,int x, int y) {
+  if (app != NULL) {
+    app->mx = x;
+    app->my = y;
+    printf("Entered. x=%d, y=%d\n", x, y);
+  }
+}
+
+void on_mouse_leave(App *app) {
+  if (app != NULL) {
+    app->mx = -1;
+    app->my = -1;
+    app->active_button = -1;
+    app->active_indicator = -1;
+    printf("Left.\n");
+  }
+}
+
+void on_mouse_move(App *app, int x, int y) {
+  if (app != NULL) {
+    app->mx = x;
+    app->my = y;
+    bool have_button = false;
+    for (int i = 0; i < 3; i++) {
+      if (contains(app->buttons[i].r, x, y)) {
+	have_button = true;
+	if (app->active_button != i) {
+	  printf("Have button %d!\n", i);
+	  app->active_button = i;
+	}
+      }
+    }
+    if (!have_button) {
+      if (app->active_button > -1) {
+	app->active_button = -1;
+	printf("No buttons active.\n");
+      }
+    }
+  }
+}
+
+void on_mouse_press(App *app, int button) {
+  if (app != NULL) {
+    switch (button) {
+    case 1:
+      break;
+    case 2:
+      break;
+    case 3:
+      break;
+    case Button4:
+      printf("Rolka w górę!\n");
+      break;
+    case Button5:
+      printf("Rolka w dół!\n");
+      break;
+    case 6:
+      printf("Rolka w lewo!\n");
+      break;
+    case 7:
+      printf("Rolka w prawo!\n");
+      break;
+    default:
+      break;      
+    }
   }
 }

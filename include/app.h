@@ -7,8 +7,16 @@
 #include "types.h"
 #include "const.h"
 
-struct _app *create_app(int argc, char **argv);
+App *create_app(int argc, char **argv);
 
-void free_app(struct _app *app);
+void free_app(App *app);
+
+void on_mouse_enter(App *app,int x, int y);
+
+void on_mouse_leave(App *app);
+
+void on_mouse_move(App *app, int x, int y);
+
+void on_mouse_press(App *app, int button);
 
 #endif /* __SETUP_H__ */
