@@ -81,23 +81,6 @@ int main(int argc, char **argv) {
         switch (ev.type) {
         case Expose:
 	  on_paint(app);
-          if (app->mask != None) {
-            XSetClipMask(app->display, app->gc, app->mask);
-            XSetClipOrigin(app->display, app->gc, 0, 0);
-          }
-          XCopyArea(app->display, app->pixmap,
-                    app->main_window, app->gc,
-                    0, 0, app->attributes.width,
-                    app->attributes.height,
-                    0, 0);
-          XCopyArea(app->display, app->pixmap,
-                    app->icon_window, app->gc,
-                    0, 0, app->attributes.width,
-                    app->attributes.height,
-                    0, 0);
-          if (app->mask != None) {
-            XSetClipMask(app->display, app->gc, None);
-          }
           break;
         case EnterNotify:
           on_mouse_enter(app, ev.xcrossing.x,

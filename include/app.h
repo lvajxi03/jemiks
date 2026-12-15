@@ -21,4 +21,6 @@ void on_mouse_press(App *app, int button);
 
 void on_paint(App *app);
 
+void repaint(App *app);
+
 #endif /* __SETUP_H__ */

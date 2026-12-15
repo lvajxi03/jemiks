@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include "app.h"
 #include "rect.h"
 
@@ -12,8 +13,7 @@ struct _app *create_app(int argc, char **argv) {
       app->screen = DefaultScreen(app->display);
       app->root = RootWindow(app->display, app->screen);
       XSetWindowAttributes attr;
-      attr.background_pixel = BlackPixel(app->display,
-                                         app->screen);
+      attr.background_pixmap = ParentRelative;
       attr.border_pixel = BlackPixel(app->display,
                                      app->screen);
       attr.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask | PointerMotionMask | EnterWindowMask | LeaveWindowMask;
@@ -28,7 +28,7 @@ struct _app *create_app(int argc, char **argv) {
                                        CopyFromParent,
                                        InputOutput,
                                        CopyFromParent,
-                                       CWBackPixel | CWBorderPixel | CWEventMask,
+                                       CWBackPixmap | CWBorderPixel | CWEventMask,
                                        &attr);
       app->icon_window = XCreateWindow(app->display,
                                        app->root,
@@ -40,8 +40,13 @@ struct _app *create_app(int argc, char **argv) {
                                        CopyFromParent,
                                        InputOutput,
                                        CopyFromParent,
-                                       CWBackPixel | CWBorderPixel | CWEventMask,
+                                       CWBackPixmap | CWBorderPixel | CWEventMask,
                                        &attr);
+      XSetWindowBackgroundPixmap(
+                                 app->display,
+                                 app->main_window,
+                                 ParentRelative
+                                );
       XSetWindowBackgroundPixmap(
                                  app->display,
                                  app->icon_window,
@@ -105,16 +110,19 @@ struct _app *create_app(int argc, char **argv) {
       app->indicators[0].r.top.y = 0;
       app->indicators[0].r.bottom.x = 14;
       app->indicators[0].r.bottom.y = 31;
+      app->indicators[0].value = 50;
 
       app->indicators[1].r.top.x = 18;
       app->indicators[1].r.top.y = 0;
       app->indicators[1].r.bottom.x = 32;
       app->indicators[1].r.bottom.y = 31;
+      app->indicators[1].value = 50;
 
       app->indicators[2].r.top.x = 36;
       app->indicators[2].r.top.y = 0;
       app->indicators[2].r.bottom.x = 50;
       app->indicators[2].r.bottom.y = 31;
+      app->indicators[2].value = 50;
 
       return app;
     }
@@ -194,10 +202,27 @@ void on_mouse_press(App *app, int button) {
     case 3:
       break;
     case Button4:
-      printf("Rolka w górę!\n");
+      if (app->active_indicator > -1) {
+        if (app->indicators[app->active_indicator].value < 100) {
+          app->indicators[app->active_indicator].value += 2;
+          app->indicators[app->active_indicator].value = (app->indicators[app->active_indicator].value > 100) ? 100 : app->indicators[app->active_indicator].value;
+          printf("Increasing indicator to %d\n", app->indicators[app->active_indicator].value);
+          repaint(app);
+        }
+      }
       break;
     case Button5:
-      printf("Rolka w dół!\n");
+      if (app->active_indicator > -1) {
+        if (app->indicators[app->active_indicator].value > 0) {
+          if (app->indicators[app->active_indicator].value > 2) {
+            app->indicators[app->active_indicator].value -= 2;
+          } else {
+            app->indicators[app->active_indicator].value = 0;
+          }
+          printf("Decreasing indicator to %d\n", app->indicators[app->active_indicator].value);
+          repaint(app);
+        }
+      }
       break;
     case 6:
       printf("Rolka w lewo!\n");
@@ -206,13 +231,18 @@ void on_mouse_press(App *app, int button) {
       printf("Rolka w prawo!\n");
       break;
     default:
-      break;      
+      break;
     }
   }
 }
 
 void on_paint(App *app) {
   if (app != NULL) {
+
+    /* For future reference, if needed: */
+    /* XClearWindow(app->display, app->main_window); */
+    /* XClearWindow(app->display, app->icon_window); */
+
     if (app->mask != None) {
       XSetClipMask(app->display, app->gc, app->mask);
       XSetClipOrigin(app->display, app->gc, 0, 0);
@@ -227,9 +257,35 @@ void on_paint(App *app) {
               0, 0, app->attributes.width,
               app->attributes.height,
               0, 0);
-
     if (app->mask != None) {
       XSetClipMask(app->display, app->gc, None);
+      XSetClipOrigin(app->display, app->gc, 0, 0);
     }
+    XSetForeground(app->display, app->gc, 0xa1ca80);
+    /* XSetFillStyle(app->display, app->gc, FillSolid); */
+    for (int i = 0; i < 3; i++) {
+      Indicator ind = app->indicators[i];
+      float rv = ind.value * 0.3;
+      int h = (int)rv;
+      XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
+    }
+    XFlush(app->display);
+  }
+}
+
+void repaint(App *app) {
+  if (app != NULL) {
+    XEvent exppp;
+    memset(&exppp, 0, sizeof(exppp));
+
+    exppp.type = Expose;
+    exppp.xexpose.window = app->icon_window;
+    exppp.xexpose.x = 0;
+    exppp.xexpose.y = 0;
+    exppp.xexpose.width = DOCKAPP_SIZE;
+    exppp.xexpose.height = DOCKAPP_SIZE;
+
+    XSendEvent(app->display, app->icon_window, False, ExposureMask, &exppp);
+    XFlush(app->display);
   }
 }
