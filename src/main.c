@@ -80,6 +80,7 @@ int main(int argc, char **argv) {
         XNextEvent(app->display, &ev);
         switch (ev.type) {
         case Expose:
+	  on_paint(app);
           if (app->mask != None) {
             XSetClipMask(app->display, app->gc, app->mask);
             XSetClipOrigin(app->display, app->gc, 0, 0);

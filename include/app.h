@@ -19,4 +19,6 @@ void on_mouse_move(App *app, int x, int y);
 
 void on_mouse_press(App *app, int button);
 
+void on_paint(App *app);
+
 #endif /* __SETUP_H__ */

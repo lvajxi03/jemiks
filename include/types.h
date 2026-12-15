@@ -5,6 +5,11 @@
 #include <X11/Xlib.h>
 #include <X11/xpm.h>
 
+typedef enum _ind_type {
+  INT_VALUE = 0,
+  INT_POSITION = 1
+} IndicatorType;
+
 /* Point */
 typedef struct _point {
   int x;
@@ -22,11 +27,13 @@ typedef struct _button {
   Rectangle r;
   Pixmap plain_on, hover_on, pressed_on;
   Pixmap plain_off, hover_off, pressed_off;
+  bool pressed;
 } Button;
 
 /* Indicator */
 typedef struct _indicator {
   Rectangle r;
+  unsigned int value;
 } Indicator;
 
 /* Application structure */

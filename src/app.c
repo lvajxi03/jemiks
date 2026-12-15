@@ -13,40 +13,40 @@ struct _app *create_app(int argc, char **argv) {
       app->root = RootWindow(app->display, app->screen);
       XSetWindowAttributes attr;
       attr.background_pixel = BlackPixel(app->display,
-					 app->screen);
+                                         app->screen);
       attr.border_pixel = BlackPixel(app->display,
-				     app->screen);
+                                     app->screen);
       attr.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask | PointerMotionMask | EnterWindowMask | LeaveWindowMask;
 
       app->main_window = XCreateWindow(app->display,
-				       app->root,
-				       0,
-				       0,
-				       DOCKAPP_SIZE,
-				       DOCKAPP_SIZE,
-				       0,
-				       CopyFromParent,
-				       InputOutput,
-				       CopyFromParent,
-				       CWBackPixel | CWBorderPixel | CWEventMask,
-				       &attr);
+                                       app->root,
+                                       0,
+                                       0,
+                                       DOCKAPP_SIZE,
+                                       DOCKAPP_SIZE,
+                                       0,
+                                       CopyFromParent,
+                                       InputOutput,
+                                       CopyFromParent,
+                                       CWBackPixel | CWBorderPixel | CWEventMask,
+                                       &attr);
       app->icon_window = XCreateWindow(app->display,
-				       app->root,
-				       0,
-				       0,
-				       DOCKAPP_SIZE,
-				       DOCKAPP_SIZE,
-				       0,
-				       CopyFromParent,
-				       InputOutput,
-				       CopyFromParent,
-				       CWBackPixel | CWBorderPixel | CWEventMask,
-				       &attr);
+                                       app->root,
+                                       0,
+                                       0,
+                                       DOCKAPP_SIZE,
+                                       DOCKAPP_SIZE,
+                                       0,
+                                       CopyFromParent,
+                                       InputOutput,
+                                       CopyFromParent,
+                                       CWBackPixel | CWBorderPixel | CWEventMask,
+                                       &attr);
       XSetWindowBackgroundPixmap(
-				 app->display,
-				 app->icon_window,
-				 ParentRelative
-				);
+                                 app->display,
+                                 app->icon_window,
+                                 ParentRelative
+                                );
       // WM Hints
       XWMHints *wm_hints = XAllocWMHints();
       wm_hints->initial_state = WithdrawnState;
@@ -56,8 +56,8 @@ struct _app *create_app(int argc, char **argv) {
       wm_hints->window_group = app->main_window;
       wm_hints->flags = StateHint | IconWindowHint | IconPositionHint | WindowGroupHint;
       XSetWMHints(app->display,
-		  app->main_window,
-		  wm_hints);
+                  app->main_window,
+                  wm_hints);
       XFree(wm_hints);
 
       // Class hints
@@ -65,22 +65,22 @@ struct _app *create_app(int argc, char **argv) {
       class_hint->res_name = APP_NAME;
       class_hint->res_class = "DockApp";
       XSetClassHint(app->display,
-		    app->main_window,
-		    class_hint);
+                    app->main_window,
+                    class_hint);
       XFree(class_hint);
 
       // Commandline set for WMaker
       XSetCommand(app->display,
-		  app->main_window,
-		  argv,
-		  argc);
+                  app->main_window,
+                  argv,
+                  argc);
       app->attributes.valuemask = 0;
       int status = XpmCreatePixmapFromData(app->display,
-					   app->main_window,
-					   jemiks_xpm,
-					   &app->pixmap,
-					   &app->mask,
-					   &app->attributes);
+                                           app->main_window,
+                                           jemiks_xpm,
+                                           &app->pixmap,
+                                           &app->mask,
+                                           &app->attributes);
       app->gc = XCreateGC(app->display, app->icon_window, 0, NULL);
 
       app->active_button = -1;
@@ -100,7 +100,22 @@ struct _app *create_app(int argc, char **argv) {
       app->buttons[2].r.top.y = 35;
       app->buttons[2].r.bottom.x = 50;
       app->buttons[2].r.bottom.y = 50;
- 
+
+      app->indicators[0].r.top.x = 0;
+      app->indicators[0].r.top.y = 0;
+      app->indicators[0].r.bottom.x = 14;
+      app->indicators[0].r.bottom.y = 31;
+
+      app->indicators[1].r.top.x = 18;
+      app->indicators[1].r.top.y = 0;
+      app->indicators[1].r.bottom.x = 32;
+      app->indicators[1].r.bottom.y = 31;
+
+      app->indicators[2].r.top.x = 36;
+      app->indicators[2].r.top.y = 0;
+      app->indicators[2].r.bottom.x = 50;
+      app->indicators[2].r.bottom.y = 31;
+
       return app;
     }
   }
@@ -135,19 +150,35 @@ void on_mouse_move(App *app, int x, int y) {
     app->mx = x;
     app->my = y;
     bool have_button = false;
+    bool have_indicator = false;
     for (int i = 0; i < 3; i++) {
       if (contains(app->buttons[i].r, x, y)) {
-	have_button = true;
-	if (app->active_button != i) {
-	  printf("Have button %d!\n", i);
-	  app->active_button = i;
-	}
+        have_button = true;
+        if (app->active_button != i) {
+          printf("Have button %d!\n", i);
+          app->active_button = i;
+        }
       }
     }
     if (!have_button) {
       if (app->active_button > -1) {
-	app->active_button = -1;
-	printf("No buttons active.\n");
+        app->active_button = -1;
+        printf("No buttons active.\n");
+      }
+    }
+    for (int i = 0; i < 3; i++) {
+      if (contains(app->indicators[i].r, x, y)) {
+        have_indicator = true;
+        if (app->active_indicator != i) {
+          printf("Have indicator %d!\n", i);
+          app->active_indicator = i;
+        }
+      }
+    }
+    if (!have_indicator) {
+      if (app->active_indicator > -1) {
+        app->active_indicator = -1;
+        printf("No indicators active.\n");
       }
     }
   }
@@ -176,6 +207,29 @@ void on_mouse_press(App *app, int button) {
       break;
     default:
       break;      
+    }
+  }
+}
+
+void on_paint(App *app) {
+  if (app != NULL) {
+    if (app->mask != None) {
+      XSetClipMask(app->display, app->gc, app->mask);
+      XSetClipOrigin(app->display, app->gc, 0, 0);
+    }
+    XCopyArea(app->display, app->pixmap,
+              app->main_window, app->gc,
+              0, 0, app->attributes.width,
+              app->attributes.height,
+              0, 0);
+    XCopyArea(app->display, app->pixmap,
+              app->icon_window, app->gc,
+              0, 0, app->attributes.width,
+              app->attributes.height,
+              0, 0);
+
+    if (app->mask != None) {
+      XSetClipMask(app->display, app->gc, None);
     }
   }
 }
