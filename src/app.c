@@ -44,14 +44,15 @@ struct _app *create_app(int argc, char **argv) {
                                        &attr);
       XSetWindowBackgroundPixmap(
                                  app->display,
-                                 app->main_window,
-                                 ParentRelative
-                                );
-      XSetWindowBackgroundPixmap(
-                                 app->display,
                                  app->icon_window,
                                  ParentRelative
                                 );
+
+      XSetWindowBackground(
+                           app->display,
+                           app->main_window,
+                           0xC0C0C0
+                          );
       // WM Hints
       XWMHints *wm_hints = XAllocWMHints();
       wm_hints->initial_state = WithdrawnState;
@@ -64,6 +65,31 @@ struct _app *create_app(int argc, char **argv) {
                   app->main_window,
                   wm_hints);
       XFree(wm_hints);
+
+      XSizeHints hints = {0};
+
+      hints.flags = PMinSize | PMaxSize | PSize;
+
+      hints.width = DOCKAPP_SIZE;
+      hints.height = DOCKAPP_SIZE;
+
+      hints.min_width = DOCKAPP_SIZE;
+      hints.min_height = DOCKAPP_SIZE;
+
+      hints.max_width = DOCKAPP_SIZE;
+      hints.max_height = DOCKAPP_SIZE;
+
+      XSetWMNormalHints(
+                        app->display,
+                        app->main_window,
+                        &hints
+                       );
+
+      XStoreName(
+                 app->display,
+                 app->main_window,
+                 "Jemiks"
+                );
 
       // Class hints
       XClassHint *class_hint = XAllocClassHint();
@@ -111,18 +137,21 @@ struct _app *create_app(int argc, char **argv) {
       app->indicators[0].r.bottom.x = 14;
       app->indicators[0].r.bottom.y = 31;
       app->indicators[0].value = 50;
+      app->indicators[0].type = IND_VALUE;
 
       app->indicators[1].r.top.x = 18;
       app->indicators[1].r.top.y = 0;
       app->indicators[1].r.bottom.x = 32;
       app->indicators[1].r.bottom.y = 31;
       app->indicators[1].value = 50;
+      app->indicators[1].type = IND_VALUE;
 
       app->indicators[2].r.top.x = 36;
       app->indicators[2].r.top.y = 0;
       app->indicators[2].r.bottom.x = 50;
       app->indicators[2].r.bottom.y = 31;
       app->indicators[2].value = 50;
+      app->indicators[2].type = IND_POSITION;
 
       return app;
     }
@@ -240,8 +269,8 @@ void on_paint(App *app) {
   if (app != NULL) {
 
     /* For future reference, if needed: */
-    /* XClearWindow(app->display, app->main_window); */
-    /* XClearWindow(app->display, app->icon_window); */
+    XClearWindow(app->display, app->main_window);
+    XClearWindow(app->display, app->icon_window);
 
     if (app->mask != None) {
       XSetClipMask(app->display, app->gc, app->mask);
@@ -266,18 +295,38 @@ void on_paint(App *app) {
     for (int i = 0; i < 3; i++) {
       Indicator ind = app->indicators[i];
       int color = 0xa1ca80;
-      if (ind.value > 75) {
-	color = 0xca8080;
+      if (ind.value > 80) {
+        color = 0xca8080;
+      } else if (ind.value > 70) {
+        color = 0xcaad80;
       } else if (ind.value > 50) {
-	color = 0xcaad80;
-      } else if (ind.value > 25) {
-	color = 0xc4ca80;
+        color = 0xc4ca80;
       }
 
       float rv = ind.value * 0.3;
       int h = (int)rv;
-      XSetForeground(app->display, app->gc, color);
-      XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
+      switch (ind.type) {
+      case IND_VALUE:
+        XSetForeground(app->display, app->gc, color);
+        XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
+        XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
+        break;
+      case IND_POSITION:
+        XSetForeground(app->display, app->gc, 0x80bfca);
+        if (h == 30) {
+          XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 1, 13, 3);
+          XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 1, 13, 3);
+        } else if (h <=2) {
+          XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 27, 13, 3);
+          XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 27, 13, 3);
+        } else {
+          XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 30-h, 13, 3);
+          XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 30-h, 13, 3);
+        }
+        break;
+      default:
+        break;
+      }
     }
     XFlush(app->display);
   }

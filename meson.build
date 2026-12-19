@@ -9,21 +9,29 @@ project(
 )
 
 x11_dep = dependency('x11', required: true)
-pulse_dep = dependency('libpulse', required: true)
+deps = [x11_dep]
+
+if host_machine.system() == 'linux'
+  pulse_dep = dependency('libpulse', required: true)
+  deps += [pulse_dep]
+endif
+
 xpm_dep = dependency('xpm', required: true)
+deps += [xpm_dep]
 
 inc_dir = include_directories(['include', 'pixmaps'])
 src_files = files(
   'src/main.c',
   'src/app.c',
-  'src/rect.c'
+  'src/rect.c',
+  'src/msgbox.c'
 )
 
 executable(
     'jemiks',
     src_files,
     include_directories: inc_dir,
-    dependencies: [x11_dep, pulse_dep, xpm_dep],
+    dependencies: deps,
     install: true
 )
 

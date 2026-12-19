@@ -6,9 +6,25 @@
 #include <X11/xpm.h>
 
 typedef enum _ind_type {
-  INT_VALUE = 0,
-  INT_POSITION = 1
+  IND_VALUE = 0,
+  IND_POSITION = 1
 } IndicatorType;
+
+typedef enum _msg_type {
+  MSG_NONE = 0,
+  MSG_INFO = 1,
+  MSG_QUESTION = 2,
+  MSG_WARNING = 3,
+  MSG_ERROR = 4,
+} MessageType;
+
+typedef enum _msg_buttons {
+  BTN_NONE = 0,
+  BTN_OK = 1,
+  BTN_OKCANCEL = 2,
+  BTN_YESNO = 3,
+  BTN_YESNOCANCEL = 4,
+} MessageButtons;
 
 /* Point */
 typedef struct _point {
@@ -34,7 +50,14 @@ typedef struct _button {
 typedef struct _indicator {
   Rectangle r;
   unsigned int value;
+  IndicatorType type;
 } Indicator;
+
+typedef struct _message_box {
+  MessageType mt;
+  MessageButtons mb;
+  const char *text, *title;
+} MessageBox;
 
 /* Application structure */
 typedef struct _app {
@@ -43,6 +66,9 @@ typedef struct _app {
   Window root;
   Window main_window;
   Window icon_window;
+  Window tooltip_window;
+  Window about_box;
+  Window message_box;
   bool verbose;
   Pixmap pixmap, mask;
   XpmAttributes attributes;
