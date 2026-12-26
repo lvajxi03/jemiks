@@ -16,7 +16,8 @@ inc_dir = include_directories(['include', 'pixmaps'])
 src_files = files(
   'src/main.c',
   'src/app.c',
-  'src/rect.c'
+  'src/rect.c',
+  'src/msgbox.c'
 )
 
 executable(
