@@ -68,17 +68,24 @@ typedef struct _tooltip {
   GC gc;
   Atom window_type, tooltip_type;
   bool visible;
+  unsigned long fg, bg;
+  XftFont *font;
+  char *text;
+  int text_len;
+  XftColor color;
+  XftDraw *draw;
 } Tooltip;
 
 /* Application structure */
 typedef struct _app {
   Display *display;
   int screen;
+  Visual *visual;
+  Colormap cmap;
   bool running;
   Window root;
   Window main_window;
   Window icon_window;
-  Window tooltip_window;
   Window about_box;
   Window message_box;
   bool verbose;
@@ -89,11 +96,8 @@ typedef struct _app {
   int active_button;
   int active_indicator;
   int mx, my; /* Current mouse position */
-  int tx, ty; /* Tooltip x and y */
-  GC gc, tooltip_gc;
-  unsigned long tooltip_fg, tooltip_bg;
-  Atom wm_delete, wm_protocols, window_type, tooltip_type;
-  bool tooltip_visible;
+  GC gc;
+  Atom wm_delete, wm_protocols;
   Tooltip tooltip;
 } App;
 

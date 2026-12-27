@@ -14,6 +14,8 @@ struct _app *create_app(int argc, char **argv) {
       // Strawberry Fields, forever:
       app->running = true;
       app->screen = DefaultScreen(app->display);
+      app->visual = DefaultVisual(app->display, app->screen);
+      app->cmap = DefaultColormap(app->display, app->screen);
       app->root = RootWindow(app->display, app->screen);
       XSetWindowAttributes attr;
       attr.background_pixmap = ParentRelative;
@@ -45,7 +47,7 @@ struct _app *create_app(int argc, char **argv) {
                                        CopyFromParent,
                                        CWBackPixmap | CWBorderPixel | CWEventMask,
                                        &attr);
-      app->tooltip_visible = false;
+      app->tooltip.visible = false;
       tooltip_create(app);
       XSetWindowBackgroundPixmap(
                                  app->display,
@@ -214,8 +216,8 @@ void on_mouse_enter(App *app,int x, int y, int rx, int ry) {
   if (app != NULL) {
     app->mx = x;
     app->my = y;
-    app->tx = rx;
-    app->ty = ry;
+    app->tooltip.x = rx;
+    app->tooltip.y = ry;
     printf("Entered. x=%d, y=%d\n", x, y);
     tooltip_show(app);
   }
@@ -236,8 +238,8 @@ void on_mouse_move(App *app, int x, int y, int rx, int ry) {
   if (app != NULL) {
     app->mx = x;
     app->my = y;
-    app->tx = rx;
-    app->ty = ry;
+    app->tooltip.x = rx;
+    app->tooltip.y = ry;
     bool have_button = false;
     bool have_indicator = false;
     for (int i = 0; i < 3; i++) {
