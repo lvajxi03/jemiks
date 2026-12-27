@@ -1,8 +1,9 @@
+#include <X11/Xft/Xft.h>
 #include <stdio.h>
 #include <string.h>
 #include "app.h"
 #include "rect.h"
-
+#include "tooltip.h"
 #include "jemiks.xpm"
 
 struct _app *create_app(int argc, char **argv) {
@@ -10,6 +11,8 @@ struct _app *create_app(int argc, char **argv) {
   if (app != NULL) {
     app->display = XOpenDisplay(NULL);
     if (app->display) {
+      // Strawberry Fields, forever:
+      app->running = true;
       app->screen = DefaultScreen(app->display);
       app->root = RootWindow(app->display, app->screen);
       XSetWindowAttributes attr;
@@ -42,6 +45,8 @@ struct _app *create_app(int argc, char **argv) {
                                        CopyFromParent,
                                        CWBackPixmap | CWBorderPixel | CWEventMask,
                                        &attr);
+      app->tooltip_visible = false;
+      tooltip_create(app);
       XSetWindowBackgroundPixmap(
                                  app->display,
                                  app->icon_window,
@@ -99,6 +104,11 @@ struct _app *create_app(int argc, char **argv) {
                     app->main_window,
                     class_hint);
       XFree(class_hint);
+
+      // Obvious atoms: DELETE
+      app->wm_delete = XInternAtom(app->display, "WM_DELETE_WINDOW", False);
+      app->wm_protocols = XInternAtom(app->display, "WM_PROTOCOLS", False);
+      XSetWMProtocols(app->display, app->main_window, &app->wm_delete, 1);
 
       // Commandline set for WMaker
       XSetCommand(app->display,
@@ -164,11 +174,50 @@ void free_app(struct _app *app) {
   }
 }
 
-void on_mouse_enter(App *app,int x, int y) {
+void on_event(App *app, XEvent *event) {
+  switch(event->type) {
+  case Expose:
+    on_paint(app);
+    break;
+  case EnterNotify:
+    on_mouse_enter(app,
+		   event->xcrossing.x,
+		   event->xcrossing.y,
+		   event->xcrossing.x_root,
+		   event->xcrossing.y_root);
+    break;
+  case LeaveNotify:
+    on_mouse_leave(app);
+    break;
+  case MotionNotify:
+    on_mouse_move(app,
+		  event->xmotion.x,
+		  event->xmotion.y,
+		  event->xmotion.x_root,
+		  event->xmotion.y_root);
+    break;
+  case ButtonPress:
+    on_mouse_press(app,
+		   event->xbutton.button);    
+    break;
+  case ClientMessage:
+    if ((event->xclient.window == app->main_window) && \
+	(event->xclient.message_type == app->wm_protocols) && \
+	((Atom)event->xclient.data.l[0] == app->wm_delete)) {
+      app->running = false;
+    }
+    break;
+  }
+}
+
+void on_mouse_enter(App *app,int x, int y, int rx, int ry) {
   if (app != NULL) {
     app->mx = x;
     app->my = y;
+    app->tx = rx;
+    app->ty = ry;
     printf("Entered. x=%d, y=%d\n", x, y);
+    tooltip_show(app);
   }
 }
 
@@ -179,13 +228,16 @@ void on_mouse_leave(App *app) {
     app->active_button = -1;
     app->active_indicator = -1;
     printf("Left.\n");
+    tooltip_hide(app);
   }
 }
 
-void on_mouse_move(App *app, int x, int y) {
+void on_mouse_move(App *app, int x, int y, int rx, int ry) {
   if (app != NULL) {
     app->mx = x;
     app->my = y;
+    app->tx = rx;
+    app->ty = ry;
     bool have_button = false;
     bool have_indicator = false;
     for (int i = 0; i < 3; i++) {
@@ -194,6 +246,7 @@ void on_mouse_move(App *app, int x, int y) {
         if (app->active_button != i) {
           printf("Have button %d!\n", i);
           app->active_button = i;
+	  tooltip_show(app);
         }
       }
     }
@@ -201,6 +254,7 @@ void on_mouse_move(App *app, int x, int y) {
       if (app->active_button > -1) {
         app->active_button = -1;
         printf("No buttons active.\n");
+	tooltip_hide(app);
       }
     }
     for (int i = 0; i < 3; i++) {
@@ -208,6 +262,7 @@ void on_mouse_move(App *app, int x, int y) {
         have_indicator = true;
         if (app->active_indicator != i) {
           printf("Have indicator %d!\n", i);
+	  tooltip_show(app);
           app->active_indicator = i;
         }
       }
@@ -216,6 +271,7 @@ void on_mouse_move(App *app, int x, int y) {
       if (app->active_indicator > -1) {
         app->active_indicator = -1;
         printf("No indicators active.\n");
+	tooltip_hide(app);
       }
     }
   }
@@ -286,11 +342,15 @@ void on_paint(App *app) {
               0, 0, app->attributes.width,
               app->attributes.height,
               0, 0);
+
+    tooltip_paint(app);
+    
     if (app->mask != None) {
       XSetClipMask(app->display, app->gc, None);
       XSetClipOrigin(app->display, app->gc, 0, 0);
     }
 
+    
     /* XSetFillStyle(app->display, app->gc, FillSolid); */
     for (int i = 0; i < 3; i++) {
       Indicator ind = app->indicators[i];

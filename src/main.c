@@ -4,6 +4,7 @@
 #include <getopt.h>
 #include <stdbool.h>
 #include <string.h>
+#include <poll.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/xpm.h>
@@ -11,9 +12,12 @@
 #include "types.h"
 #include "const.h"
 #include "app.h"
+#include "tooltip.h"
+#include "utils.h"
 
 #define APP_NAME "jemiks"
 #define APP_CLASS "DockApp"
+#define TOOLTIP_TIMEOUT 3500
 
 int main(int argc, char **argv) {
   int opt;
@@ -72,31 +76,17 @@ int main(int argc, char **argv) {
 
   App *app = create_app(argc, argv);
   if (app) {
+    int xfd = ConnectionNumber(app->display);
+    long deadline = now_ms() + TOOLTIP_TIMEOUT;
     XMapWindow(app->display, app->main_window);
-    bool running = true;
     if (app) {
       XEvent ev;
-      while(running) {
-        XNextEvent(app->display, &ev);
-        switch (ev.type) {
-        case Expose:
-	  on_paint(app);
-          break;
-        case EnterNotify:
-          on_mouse_enter(app, ev.xcrossing.x,
-                   ev.xcrossing.y);
-          break;
-        case LeaveNotify:
-          on_mouse_leave(app);
-          break;
-        case MotionNotify:
-          on_mouse_move(app, ev.xmotion.x,
-                   ev.xmotion.y);
-	  break;
-        case ButtonPress:
-	  on_mouse_press(app, ev.xbutton.button);
-          break;
-        }
+      while(app->running) {
+	if (XPending(app->display) > 0) {
+	  XNextEvent(app->display, &ev);
+	  on_event(app, &ev);
+	  continue;
+	}
       }
     }
     return EXIT_SUCCESS;

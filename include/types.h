@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <X11/Xlib.h>
+#include <X11/Xft/Xft.h>
 #include <X11/xpm.h>
 
 typedef enum _ind_type {
@@ -59,10 +60,21 @@ typedef struct _message_box {
   const char *text, *title;
 } MessageBox;
 
+
+/* Tooltip structure */
+typedef struct _tooltip {
+  Window window;
+  int x, y, w, h;
+  GC gc;
+  Atom window_type, tooltip_type;
+  bool visible;
+} Tooltip;
+
 /* Application structure */
 typedef struct _app {
   Display *display;
   int screen;
+  bool running;
   Window root;
   Window main_window;
   Window icon_window;
@@ -77,7 +89,12 @@ typedef struct _app {
   int active_button;
   int active_indicator;
   int mx, my; /* Current mouse position */
-  GC gc;
+  int tx, ty; /* Tooltip x and y */
+  GC gc, tooltip_gc;
+  unsigned long tooltip_fg, tooltip_bg;
+  Atom wm_delete, wm_protocols, window_type, tooltip_type;
+  bool tooltip_visible;
+  Tooltip tooltip;
 } App;
 
 #endif /* __TYPES_H__ */

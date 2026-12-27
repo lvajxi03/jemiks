@@ -11,11 +11,13 @@ App *create_app(int argc, char **argv);
 
 void free_app(App *app);
 
-void on_mouse_enter(App *app,int x, int y);
+void on_event(App *app, XEvent *event);
+
+void on_mouse_enter(App *app,int x, int y,  int rx, int ry);
 
 void on_mouse_leave(App *app);
 
-void on_mouse_move(App *app, int x, int y);
+void on_mouse_move(App *app, int x, int y, int rx, int ry);
 
 void on_mouse_press(App *app, int button);
 

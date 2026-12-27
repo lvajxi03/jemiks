@@ -9,7 +9,9 @@ project(
 )
 
 x11_dep = dependency('x11', required: true)
-deps = [x11_dep]
+xext_dep = dependency('xext', required: true)
+xft_dep = dependency('xft', required: true)
+deps = [x11_dep, xext_dep, xft_dep]
 
 if host_machine.system() == 'linux'
   pulse_dep = dependency('libpulse', required: true)
@@ -24,7 +26,9 @@ src_files = files(
   'src/main.c',
   'src/app.c',
   'src/rect.c',
-  'src/msgbox.c'
+  'src/msgbox.c',
+  'src/tooltip.c',
+  'src/utils.c'
 )
 
 executable(
