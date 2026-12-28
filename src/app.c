@@ -4,6 +4,7 @@
 #include "app.h"
 #include "rect.h"
 #include "tooltip.h"
+#include "oss.h"
 #include "jemiks.xpm"
 
 const char *button_labels_on[3] = {
@@ -38,46 +39,46 @@ struct _app *create_app(int argc, char **argv) {
       XSetWindowAttributes attr;
       attr.background_pixmap = ParentRelative;
       attr.border_pixel = BlackPixel(app->display,
-                                     app->screen);
+				     app->screen);
       attr.event_mask = ExposureMask | ButtonPressMask | StructureNotifyMask | PointerMotionMask | EnterWindowMask | LeaveWindowMask;
 
       app->main_window = XCreateWindow(app->display,
-                                       app->root,
-                                       0,
-                                       0,
-                                       DOCKAPP_SIZE,
-                                       DOCKAPP_SIZE,
-                                       0,
-                                       CopyFromParent,
-                                       InputOutput,
-                                       CopyFromParent,
-                                       CWBackPixmap | CWBorderPixel | CWEventMask,
-                                       &attr);
+				       app->root,
+				       0,
+				       0,
+				       DOCKAPP_SIZE,
+				       DOCKAPP_SIZE,
+				       0,
+				       CopyFromParent,
+				       InputOutput,
+				       CopyFromParent,
+				       CWBackPixmap | CWBorderPixel | CWEventMask,
+				       &attr);
       app->icon_window = XCreateWindow(app->display,
-                                       app->root,
-                                       0,
-                                       0,
-                                       DOCKAPP_SIZE,
-                                       DOCKAPP_SIZE,
-                                       0,
-                                       CopyFromParent,
-                                       InputOutput,
-                                       CopyFromParent,
-                                       CWBackPixmap | CWBorderPixel | CWEventMask,
-                                       &attr);
+				       app->root,
+				       0,
+				       0,
+				       DOCKAPP_SIZE,
+				       DOCKAPP_SIZE,
+				       0,
+				       CopyFromParent,
+				       InputOutput,
+				       CopyFromParent,
+				       CWBackPixmap | CWBorderPixel | CWEventMask,
+				       &attr);
       app->tooltip.visible = false;
       tooltip_create(app);
       XSetWindowBackgroundPixmap(
-                                 app->display,
-                                 app->icon_window,
-                                 ParentRelative
-                                );
+				 app->display,
+				 app->icon_window,
+				 ParentRelative
+				);
 
       XSetWindowBackground(
-                           app->display,
-                           app->main_window,
-                           0xC0C0C0
-                          );
+			   app->display,
+			   app->main_window,
+			   0xC0C0C0
+			  );
       // WM Hints
       XWMHints *wm_hints = XAllocWMHints();
       wm_hints->initial_state = WithdrawnState;
@@ -87,8 +88,8 @@ struct _app *create_app(int argc, char **argv) {
       wm_hints->window_group = app->main_window;
       wm_hints->flags = StateHint | IconWindowHint | IconPositionHint | WindowGroupHint;
       XSetWMHints(app->display,
-                  app->main_window,
-                  wm_hints);
+		  app->main_window,
+		  wm_hints);
       XFree(wm_hints);
 
       XSizeHints hints = {0};
@@ -105,24 +106,24 @@ struct _app *create_app(int argc, char **argv) {
       hints.max_height = DOCKAPP_SIZE;
 
       XSetWMNormalHints(
-                        app->display,
-                        app->main_window,
-                        &hints
-                       );
+			app->display,
+			app->main_window,
+			&hints
+		       );
 
       XStoreName(
-                 app->display,
-                 app->main_window,
-                 "Jemiks"
-                );
+		 app->display,
+		 app->main_window,
+		 "Jemiks"
+		);
 
       // Class hints
       XClassHint *class_hint = XAllocClassHint();
       class_hint->res_name = APP_NAME;
       class_hint->res_class = "DockApp";
       XSetClassHint(app->display,
-                    app->main_window,
-                    class_hint);
+		    app->main_window,
+		    class_hint);
       XFree(class_hint);
 
       // Obvious atoms: DELETE
@@ -132,16 +133,16 @@ struct _app *create_app(int argc, char **argv) {
 
       // Commandline set for WMaker
       XSetCommand(app->display,
-                  app->main_window,
-                  argv,
-                  argc);
+		  app->main_window,
+		  argv,
+		  argc);
       app->attributes.valuemask = 0;
       int status = XpmCreatePixmapFromData(app->display,
-                                           app->main_window,
-                                           jemiks_xpm,
-                                           &app->pixmap,
-                                           &app->mask,
-                                           &app->attributes);
+					   app->main_window,
+					   jemiks_xpm,
+					   &app->pixmap,
+					   &app->mask,
+					   &app->attributes);
       app->gc = XCreateGC(app->display, app->icon_window, 0, NULL);
 
       app->active_button = -1;
@@ -203,29 +204,29 @@ void on_event(App *app, XEvent *event) {
     break;
   case EnterNotify:
     on_mouse_enter(app,
-                   event->xcrossing.x,
-                   event->xcrossing.y,
-                   event->xcrossing.x_root,
-                   event->xcrossing.y_root);
+		   event->xcrossing.x,
+		   event->xcrossing.y,
+		   event->xcrossing.x_root,
+		   event->xcrossing.y_root);
     break;
   case LeaveNotify:
     on_mouse_leave(app);
     break;
   case MotionNotify:
     on_mouse_move(app,
-                  event->xmotion.x,
-                  event->xmotion.y,
-                  event->xmotion.x_root,
-                  event->xmotion.y_root);
+		  event->xmotion.x,
+		  event->xmotion.y,
+		  event->xmotion.x_root,
+		  event->xmotion.y_root);
     break;
   case ButtonPress:
     on_mouse_press(app,
-                   event->xbutton.button);
+		   event->xbutton.button);
     break;
   case ClientMessage:
     if ((event->xclient.window == app->main_window) && \
-        (event->xclient.message_type == app->wm_protocols) && \
-        ((Atom)event->xclient.data.l[0] == app->wm_delete)) {
+	(event->xclient.message_type == app->wm_protocols) && \
+	((Atom)event->xclient.data.l[0] == app->wm_delete)) {
       app->running = false;
     }
     break;
@@ -265,44 +266,44 @@ void on_mouse_move(App *app, int x, int y, int rx, int ry) {
     bool have_indicator = false;
     for (int i = 0; i < 3; i++) {
       if (contains(app->buttons[i].r, x, y)) {
-        have_button = true;
-        if (app->active_button != i) {
-          printf("Have button %d!\n", i);
-          app->active_button = i;
-          snprintf(bufor, sizeof(bufor), "%s", button_labels_on[i]);
-          tooltip_set_text(app, bufor);
-          tooltip_show(app);
-        }
+	have_button = true;
+	if (app->active_button != i) {
+	  printf("Have button %d!\n", i);
+	  app->active_button = i;
+	  snprintf(bufor, sizeof(bufor), "%s", button_labels_on[i]);
+	  tooltip_set_text(app, bufor);
+	  tooltip_show(app);
+	}
       }
     }
     if (!have_button) {
       if (app->active_button > -1) {
-        app->active_button = -1;
-        printf("No buttons active.\n");
-        tooltip_hide(app);
+	app->active_button = -1;
+	printf("No buttons active.\n");
+	tooltip_hide(app);
       }
     }
     for (int i = 0; i < 3; i++) {
       if (contains(app->indicators[i].r, x, y)) {
-        have_indicator = true;
-        if (app->active_indicator != i) {
-          printf("Have indicator %d!\n", i);
-          app->active_indicator = i;
-          snprintf(bufor,
-                   sizeof(bufor),
-                   "%s: %d%%",
-                   indicator_labels[app->active_indicator],
-                  app->indicators[app->active_indicator].value);
-          tooltip_set_text(app, bufor);
-          tooltip_show(app);
-        }
+	have_indicator = true;
+	if (app->active_indicator != i) {
+	  printf("Have indicator %d!\n", i);
+	  app->active_indicator = i;
+	  snprintf(bufor,
+		   sizeof(bufor),
+		   "%s: %d%%",
+		   indicator_labels[app->active_indicator],
+		  app->indicators[app->active_indicator].value);
+	  tooltip_set_text(app, bufor);
+	  tooltip_show(app);
+	}
       }
     }
     if (!have_indicator) {
       if (app->active_indicator > -1) {
-        app->active_indicator = -1;
-        printf("No indicators active.\n");
-        tooltip_hide(app);
+	app->active_indicator = -1;
+	printf("No indicators active.\n");
+	tooltip_hide(app);
       }
     }
   }
@@ -320,27 +321,60 @@ void on_mouse_press(App *app, int button) {
       break;
     case Button4:
       if (app->active_indicator > -1) {
-        if (app->indicators[app->active_indicator].value < 100) {
-          app->indicators[app->active_indicator].value += 2;
-          app->indicators[app->active_indicator].value = (app->indicators[app->active_indicator].value > 100) ? 100 : app->indicators[app->active_indicator].value;
-          snprintf(buffer, sizeof(buffer), "Increasing %s to %d%%", indicator_labels[app->active_indicator], app->indicators[app->active_indicator].value);
-          tooltip_set_text(app, buffer);
-          repaint(app);
-        }
+	if (app->indicators[app->active_indicator].value < 100) {
+	  app->indicators[app->active_indicator].value += 2;
+	  app->indicators[app->active_indicator].value = (app->indicators[app->active_indicator].value > 100) ? 100 : app->indicators[app->active_indicator].value;
+	  switch(app->active_indicator) {
+	  case 0:
+	    Volume v;
+	    v.left = app->indicators[0].value;
+	    v.right = app->indicators[0].value;
+	    if (!set_mixer_level(v)) {
+	      snprintf(buffer, sizeof(buffer), "Error setting mixer level?");
+	    } else {
+	      snprintf(buffer, sizeof(buffer), "Volume: %d%%", app->indicators[0].value);
+	    }
+	    tooltip_set_text(app, buffer);
+	    break;
+	  case 1:
+	    // Mic
+	    break;
+	  default:
+	    break;
+	  }
+	  tooltip_set_text(app, buffer);
+	  repaint(app);
+	}
       }
       break;
     case Button5:
       if (app->active_indicator > -1) {
-        if (app->indicators[app->active_indicator].value > 0) {
-          if (app->indicators[app->active_indicator].value > 2) {
-            app->indicators[app->active_indicator].value -= 2;
-          } else {
-            app->indicators[app->active_indicator].value = 0;
-          }
-          snprintf(buffer, sizeof(buffer), "Decreasing %s to %d%%", indicator_labels[app->active_indicator], app->indicators[app->active_indicator].value);
-          tooltip_set_text(app, buffer);
-          repaint(app);
-        }
+	if (app->indicators[app->active_indicator].value > 0) {
+	  if (app->indicators[app->active_indicator].value > 2) {
+	    app->indicators[app->active_indicator].value -= 2;
+	  } else {
+	    app->indicators[app->active_indicator].value = 0;
+	  }
+	  switch(app->active_indicator) {
+	  case 0:
+	    Volume v;
+	    v.left = app->indicators[0].value;
+	    v.right = app->indicators[0].value;
+	    if (!set_mixer_level(v)) {
+	      snprintf(buffer, sizeof(buffer), "Error setting mixer level?");
+	    } else {
+	      snprintf(buffer, sizeof(buffer), "%s: %d%%", indicator_labels[0], app->indicators[0].value);
+	    }
+	    tooltip_set_text(app, buffer);
+	    break;
+	  case 1:
+	    // Mic
+	    break;
+	  default:
+	    break;
+	  }
+	  repaint(app);
+	}
       }
       break;
     case 6:
@@ -367,15 +401,15 @@ void on_paint(App *app) {
       XSetClipOrigin(app->display, app->gc, 0, 0);
     }
     XCopyArea(app->display, app->pixmap,
-              app->main_window, app->gc,
-              0, 0, app->attributes.width,
-              app->attributes.height,
-              0, 0);
+	      app->main_window, app->gc,
+	      0, 0, app->attributes.width,
+	      app->attributes.height,
+	      0, 0);
     XCopyArea(app->display, app->pixmap,
-              app->icon_window, app->gc,
-              0, 0, app->attributes.width,
-              app->attributes.height,
-              0, 0);
+	      app->icon_window, app->gc,
+	      0, 0, app->attributes.width,
+	      app->attributes.height,
+	      0, 0);
 
     tooltip_paint(app);
 
@@ -389,36 +423,36 @@ void on_paint(App *app) {
       Indicator ind = app->indicators[i];
       int color = 0xa1ca80;
       if (ind.value > 80) {
-        color = 0xca8080;
+	color = 0xca8080;
       } else if (ind.value > 70) {
-        color = 0xcaad80;
+	color = 0xcaad80;
       } else if (ind.value > 50) {
-        color = 0xc4ca80;
+	color = 0xc4ca80;
       }
 
       float rv = ind.value * 0.3;
       int h = (int)rv;
       switch (ind.type) {
       case IND_VALUE:
-        XSetForeground(app->display, app->gc, color);
-        XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
-        XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
-        break;
+	XSetForeground(app->display, app->gc, color);
+	XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
+	XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 31-h, 13, h);
+	break;
       case IND_POSITION:
-        XSetForeground(app->display, app->gc, 0x80bfca);
-        if (h == 30) {
-          XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 1, 13, 3);
-          XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 1, 13, 3);
-        } else if (h <=2) {
-          XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 27, 13, 3);
-          XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 27, 13, 3);
-        } else {
-          XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 30-h, 13, 3);
-          XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 30-h, 13, 3);
-        }
-        break;
+	XSetForeground(app->display, app->gc, 0x80bfca);
+	if (h == 30) {
+	  XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 1, 13, 3);
+	  XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 1, 13, 3);
+	} else if (h <=2) {
+	  XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 27, 13, 3);
+	  XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 27, 13, 3);
+	} else {
+	  XFillRectangle(app->display, app->icon_window, app->gc, ind.r.top.x+1, 30-h, 13, 3);
+	  XFillRectangle(app->display, app->main_window, app->gc, ind.r.top.x+1, 30-h, 13, 3);
+	}
+	break;
       default:
-        break;
+	break;
       }
     }
     XFlush(app->display);
@@ -440,4 +474,20 @@ void repaint(App *app) {
     XSendEvent(app->display, app->icon_window, False, ExposureMask, &exppp);
     XFlush(app->display);
   }
+}
+
+bool on_oss_refresh(App *app) {
+  Volume v;
+  char buffer[256] = {0};
+  if (!get_mixer_level(&v)) {
+    snprintf(buffer, sizeof(buffer), "Cannot read mixer");
+    tooltip_set_text(app, buffer);
+    return true;
+  }
+  if (app->indicators[0].value != v.left) {
+    app->indicators[0].value = v.left;
+
+    return true;
+  }
+  return false;
 }

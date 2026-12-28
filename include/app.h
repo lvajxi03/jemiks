@@ -25,4 +25,6 @@ void on_paint(App *app);
 
 void repaint(App *app);
 
+bool on_oss_refresh(App *app);
+
 #endif /* __SETUP_H__ */

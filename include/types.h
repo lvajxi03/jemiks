@@ -82,6 +82,7 @@ typedef struct _tooltip {
   int text_len;
   XftColor text_color;
   XftDraw *draw;
+  long deadline;
 } Tooltip;
 
 /* Application structure */
@@ -107,6 +108,7 @@ typedef struct _app {
   GC gc;
   Atom wm_delete, wm_protocols;
   Tooltip tooltip;
+  long oss_deadline;
 } App;
 
 #endif /* __TYPES_H__ */

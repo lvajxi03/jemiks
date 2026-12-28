@@ -28,7 +28,8 @@ src_files = files(
   'src/rect.c',
   'src/msgbox.c',
   'src/tooltip.c',
-  'src/utils.c'
+  'src/utils.c',
+  'src/oss.c'
 )
 
 executable(
