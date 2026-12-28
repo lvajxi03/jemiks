@@ -21,7 +21,7 @@ jobs:
           sudo apt-get install -y \
             meson ninja-build pkg-config \
             libx11-dev libpulse-dev libxpm-dev \
-	    libxft-dev libxext-dev \
+            libxft-dev libxext-dev \
             build-essential
 
       - name: Compile and install
