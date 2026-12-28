@@ -39,6 +39,14 @@ typedef struct _rectangle {
   Point bottom;
 } Rectangle;
 
+/* Box */
+typedef struct {
+    int x;
+    int y;
+    int width;
+    int height;
+} Box;
+
 /* Button */
 typedef struct _button {
   Rectangle r;
@@ -70,9 +78,9 @@ typedef struct _tooltip {
   bool visible;
   unsigned long fg, bg;
   XftFont *font;
-  char *text;
+  char text[256];
   int text_len;
-  XftColor color;
+  XftColor text_color;
   XftDraw *draw;
 } Tooltip;
 

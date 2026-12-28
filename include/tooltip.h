@@ -17,4 +17,6 @@ void tooltip_show(App *a);
 
 void tooltip_hide(App *a);
 
+void tooltip_set_text(App *a, const char *text);
+
 #endif /* __TOOLTIP_H__ */

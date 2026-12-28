@@ -6,6 +6,24 @@
 #include "tooltip.h"
 #include "jemiks.xpm"
 
+const char *button_labels_on[3] = {
+  "Press to mute output",
+  "Press to mute input",
+  "Press to lock balance"
+};
+
+const char *button_labels_off[3] = {
+  "Press to unmute output",
+  "Press to unmute input",
+  "Press to unlock balance"
+};
+
+const char *indicator_labels[3] = {
+  "Output volume",
+  "Input volume",
+  "Balance"
+};
+
 struct _app *create_app(int argc, char **argv) {
   struct _app *app = (struct _app *)malloc(sizeof(struct _app));
   if (app != NULL) {
@@ -173,6 +191,8 @@ struct _app *create_app(int argc, char **argv) {
 
 void free_app(struct _app *app) {
   if (app != NULL) {
+    // TODO: free tooltip fields first
+    // TODO: free rest or fields
   }
 }
 
@@ -183,29 +203,29 @@ void on_event(App *app, XEvent *event) {
     break;
   case EnterNotify:
     on_mouse_enter(app,
-		   event->xcrossing.x,
-		   event->xcrossing.y,
-		   event->xcrossing.x_root,
-		   event->xcrossing.y_root);
+                   event->xcrossing.x,
+                   event->xcrossing.y,
+                   event->xcrossing.x_root,
+                   event->xcrossing.y_root);
     break;
   case LeaveNotify:
     on_mouse_leave(app);
     break;
   case MotionNotify:
     on_mouse_move(app,
-		  event->xmotion.x,
-		  event->xmotion.y,
-		  event->xmotion.x_root,
-		  event->xmotion.y_root);
+                  event->xmotion.x,
+                  event->xmotion.y,
+                  event->xmotion.x_root,
+                  event->xmotion.y_root);
     break;
   case ButtonPress:
     on_mouse_press(app,
-		   event->xbutton.button);    
+                   event->xbutton.button);
     break;
   case ClientMessage:
     if ((event->xclient.window == app->main_window) && \
-	(event->xclient.message_type == app->wm_protocols) && \
-	((Atom)event->xclient.data.l[0] == app->wm_delete)) {
+        (event->xclient.message_type == app->wm_protocols) && \
+        ((Atom)event->xclient.data.l[0] == app->wm_delete)) {
       app->running = false;
     }
     break;
@@ -235,6 +255,7 @@ void on_mouse_leave(App *app) {
 }
 
 void on_mouse_move(App *app, int x, int y, int rx, int ry) {
+  char bufor[255] = {0};
   if (app != NULL) {
     app->mx = x;
     app->my = y;
@@ -248,7 +269,9 @@ void on_mouse_move(App *app, int x, int y, int rx, int ry) {
         if (app->active_button != i) {
           printf("Have button %d!\n", i);
           app->active_button = i;
-	  tooltip_show(app);
+          snprintf(bufor, sizeof(bufor), "%s", button_labels_on[i]);
+          tooltip_set_text(app, bufor);
+          tooltip_show(app);
         }
       }
     }
@@ -256,7 +279,7 @@ void on_mouse_move(App *app, int x, int y, int rx, int ry) {
       if (app->active_button > -1) {
         app->active_button = -1;
         printf("No buttons active.\n");
-	tooltip_hide(app);
+        tooltip_hide(app);
       }
     }
     for (int i = 0; i < 3; i++) {
@@ -264,8 +287,14 @@ void on_mouse_move(App *app, int x, int y, int rx, int ry) {
         have_indicator = true;
         if (app->active_indicator != i) {
           printf("Have indicator %d!\n", i);
-	  tooltip_show(app);
           app->active_indicator = i;
+          snprintf(bufor,
+                   sizeof(bufor),
+                   "%s: %d%%",
+                   indicator_labels[app->active_indicator],
+                  app->indicators[app->active_indicator].value);
+          tooltip_set_text(app, bufor);
+          tooltip_show(app);
         }
       }
     }
@@ -273,7 +302,7 @@ void on_mouse_move(App *app, int x, int y, int rx, int ry) {
       if (app->active_indicator > -1) {
         app->active_indicator = -1;
         printf("No indicators active.\n");
-	tooltip_hide(app);
+        tooltip_hide(app);
       }
     }
   }
@@ -281,6 +310,7 @@ void on_mouse_move(App *app, int x, int y, int rx, int ry) {
 
 void on_mouse_press(App *app, int button) {
   if (app != NULL) {
+    char buffer[256] = {0};
     switch (button) {
     case 1:
       break;
@@ -293,7 +323,8 @@ void on_mouse_press(App *app, int button) {
         if (app->indicators[app->active_indicator].value < 100) {
           app->indicators[app->active_indicator].value += 2;
           app->indicators[app->active_indicator].value = (app->indicators[app->active_indicator].value > 100) ? 100 : app->indicators[app->active_indicator].value;
-          printf("Increasing indicator to %d\n", app->indicators[app->active_indicator].value);
+          snprintf(buffer, sizeof(buffer), "Increasing %s to %d%%", indicator_labels[app->active_indicator], app->indicators[app->active_indicator].value);
+          tooltip_set_text(app, buffer);
           repaint(app);
         }
       }
@@ -306,7 +337,8 @@ void on_mouse_press(App *app, int button) {
           } else {
             app->indicators[app->active_indicator].value = 0;
           }
-          printf("Decreasing indicator to %d\n", app->indicators[app->active_indicator].value);
+          snprintf(buffer, sizeof(buffer), "Decreasing %s to %d%%", indicator_labels[app->active_indicator], app->indicators[app->active_indicator].value);
+          tooltip_set_text(app, buffer);
           repaint(app);
         }
       }
@@ -346,13 +378,12 @@ void on_paint(App *app) {
               0, 0);
 
     tooltip_paint(app);
-    
+
     if (app->mask != None) {
       XSetClipMask(app->display, app->gc, None);
       XSetClipOrigin(app->display, app->gc, 0, 0);
     }
 
-    
     /* XSetFillStyle(app->display, app->gc, FillSolid); */
     for (int i = 0; i < 3; i++) {
       Indicator ind = app->indicators[i];
